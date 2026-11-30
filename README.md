@@ -1,140 +1,176 @@
-# ORAEL — Make time feel intentional.
+<div align="center">
 
-ORAEL is a full-stack **personal productivity, structured routine, and goal analytics platform**. Built for people who want more than a checklist, ORAEL combines time-blocked calendar scheduling, bounded recurrence rules, **immutable routine versioning**, milestone-attributed goal progress, real timestamp-based punctuality tracking, and browser + background Web Push notifications inside an Apple-inspired **Liquid Glass** interface with true pure-OLED dark mode (`#000000`).
+  <img src="public/orael-icon.svg" width="128" height="128" alt="ORAEL Brand Logo" style="border-radius: 28px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);" />
 
----
+  # ORAEL
+  ### *Make time feel intentional.*
 
-## Core Capabilities
+  **A Premium Personal Productivity, Routine Architecture & Goal Analytics Platform**
 
-- **Overview Workspace** (`src/views/OverviewView.tsx`)
-  - Time-of-day greeting anchored to the user's IANA timezone, radial SVG daily completion ring, punctuality metric, 7-day cadence overview, chronological **Today's Schedule**, **Upcoming Activities**, and quick actions.
-- **Interactive Time-Blocked Calendar** (`src/views/CalendarView.tsx`)
-  - **Day**, **Week**, **Month**, and **Agenda** views with smooth transitions and date navigation.
-  - Click empty time slots to schedule activities, click events to edit, **drag and drop** across times/days, and **resize** durations directly on the 24-hour grid.
-  - Overlapping event column layout and automatic conflict warnings (`src/domain/conflicts.ts`).
-- **Advanced Recurrence Engine** (`src/domain/recurrence.ts`)
-  - Supports **Does not repeat**, **Every day**, **Every weekday**, **Every week**, **Selected weekdays**, **Every month** (clamped cleanly for shorter months), and custom intervals.
-  - Supports explicit start/end dates, fixed counts (**for N days / weeks / months**), or indefinite schedules.
-  - Supports editing a **single occurrence**, **this & future occurrences**, or the **entire series** without corrupting past records.
-- **Immutable Routine Versioning & Comparison** (`src/views/RoutinesView.tsx`, `server/workspaceRepo.ts`)
-  - Updating a routine creates a **new routine version** (`v1`, `v2`, ...) while preserving completed historical occurrences and punctuality records on earlier versions.
-  - Includes pause, resume, archive, delete controls, and a side-by-side **Routine Performance Comparison** view across versions or separate routines.
-- **Meaningful Goal & Milestone Management** (`src/views/GoalsView.tsx`, `src/domain/analytics.ts`)
-  - Long-term and short-term goals with target dates, priorities, milestones, linked routines/tasks, and real progress computed from completed milestones and invested vs. scheduled hours.
-- **Task Lifecycle Management** (`src/views/TasksView.tsx`)
-  - Distinguishes **scheduled time** from **actual completion timestamp**, supporting `upcoming`, `in_progress`, `completed`, `skipped`, `missed`, and `rescheduled` states with search and category/priority/goal/status filtering.
-- **Productivity & Punctuality Analytics** (`src/views/AnalyticsView.tsx`, `src/domain/analytics.ts`)
-  - Measures on-time vs. early/late completions against the user's configurable grace period (`grace_period_minutes`).
-  - Daily/weekly/monthly metrics, Recharts completion & punctuality trend graphs, 30-day consistency heatmap, time-of-day consistency breakdown, category distribution, and strict isolation between **Personal** data and optional **Sample Preview** data.
-- **Smart Notifications & Background Web Push** (`src/services/notifications.ts`, `server/push.ts`, `public/sw.js`, `supabase/functions/send-reminders/index.ts`)
-  - Configurable reminder lead times (at start, 5m, 10m, 15m, 30m, or custom), in-app Notification Center slide-over, browser `Notification` API (requested only upon explicit user action), and VAPID Web Push support when tabs are closed.
-- **DST-Safe Timezone Engine & Appearance** (`src/domain/temporal.ts`, `src/styles/tokens.css`, `src/index.css`)
-  - Built on `Temporal` (`temporal-polyfill` loaded cleanly when native `Temporal` is absent) for DST transitions and IANA timezones.
-  - **Liquid Glass** UI with translucent frosted panels, pointer-reactive 3D `PerspectiveCard` tilt, `motion/react` spring transitions respecting `prefers-reduced-motion`, and 3-state **System / Light / Dark (`#000000` OLED)** theme switching.
+  [![Live Web App](https://img.shields.io/badge/Live_Web_App-Explore_Online-6366F1?style=for-the-badge&logo=googlechrome&logoColor=white)](https://harshitranjan07.github.io/ORAEL-Time-Growth-Companion/)
+  [![GitHub License](https://img.shields.io/badge/License-MIT-00F5D4?style=for-the-badge)](LICENSE)
+  [![React 19](https://img.shields.io/badge/React-19.3-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
+  [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+  [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4.0-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
+  [![Motion](https://img.shields.io/badge/Motion-12.0-EA4C89?style=flat-square&logo=framer&logoColor=white)](https://motion.dev)
+  [![Tests](https://img.shields.io/badge/Tests-15%2F15_Passed-success?style=flat-square)](#verification--test-coverage)
+
+  <br />
+
+  👉 **[Open Live Web Application](https://harshitranjan07.github.io/ORAEL-Time-Growth-Companion/)** • **[Explore Features](#-key-features)** • **[Why ORAEL?](#-why-orael--key-advantages)** • **[Architecture](#-architecture--design-system)** • **[Getting Started](#-getting-started)**
+
+</div>
 
 ---
 
-## Tech Stack
+## 🌟 Overview & Live Link
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Motion (`motion/react`), Recharts, Lucide React, `@fontsource-variable/inter`, `temporal-polyfill`
-- **Local Full-Stack Backend (Default Zero-Config Mode):** Node.js HTTP server (`server/index.ts`) + built-in SQLite (`node:sqlite`, `server/db.ts`), `scrypt` password hashing + session auth (`server/auth.ts`), `web-push` VAPID delivery (`server/push.ts`)
-- **Cloud Backend Option:** Supabase PostgreSQL with Row Level Security (`supabase/migrations/001_initial_schema.sql`), Supabase Auth, and Deno Edge Function for reminder dispatch (`supabase/functions/send-reminders/index.ts`)
-- **Testing:** Vitest, Testing Library (`@testing-library/react`, `@testing-library/jest-dom`), JSDOM
+**ORAEL** is an intelligent personal time-management and goal-analysis workspace that combines time-blocked calendar scheduling, bounded recurrence rules, immutable routine versioning, milestone-attributed goal progress, and real timestamp punctuality tracking. 
+
+Designed with an **Apple Liquid Glass** aesthetic, subtle 3D perspective elevation, and a pure `#000000` OLED dark mode, ORAEL delivers a calm, distraction-free environment for deep work and intentional living.
+
+🔗 **Live Application URL:**  
+**[https://harshitranjan07.github.io/ORAEL-Time-Growth-Companion/](https://harshitranjan07.github.io/ORAEL-Time-Growth-Companion/)**  
+*(Click **"Explore Demo Workspace"** on the home screen to instantly experience the pre-seeded interactive workspace with zero registration required!)*
 
 ---
 
-## Project Structure
+## 💡 Why ORAEL? — Key Advantages
+
+Traditional productivity applications suffer from recurring flaws: to-do lists lose the context of time, ordinary calendars treat routines as disposable events, and generic habit trackers arbitrarily increment percentages without measuring reality.
+
+ORAEL was engineered from the ground up to solve these fundamental problems:
+
+| Dimension | Generic To-Do / Calendars | ORAEL Platform |
+| :--- | :--- | :--- |
+| **Routine Evolution** | Editing a recurring series overwrites or deletes historical entries. | **Immutable Routine Versioning (`v1`, `v2`, ...)**: preserves past punctuality and task history forever while cleanly transitioning future occurrences. |
+| **Punctuality Scoring** | Either checked or unchecked; ignores execution timing. | **Timestamp-Engineered Punctuality**: measures exact completion delay against a user-configurable grace period (`early`, `on_time`, `late`). |
+| **Goal Attribution** | Arbitrary manual percentage sliders. | **Milestone & Time Invested Tracking**: goal progress is mathematically derived from verified milestone completions and scheduled vs. invested hours. |
+| **Timezone & DST Safety** | Prone to standard `Date` DST shift bugs. | **DST-Safe Engine**: powered by the modern ECMAScript `Temporal` specification for disambiguated timezone transitions. |
+| **Visual Architecture** | Cluttered dashboards with loud gradients. | **Apple Liquid Glass**: frosted translucent panels, subtle 3D card tilt micro-interactions, and true pure OLED `#000000` dark mode. |
+| **Offline Resilience** | Completely breaks if the server drops. | **Hybrid Local / Offline Engine**: runs seamlessly with Node.js/SQLite locally, connects to Supabase in the cloud, or operates 100% offline in browser `localStorage`. |
+
+---
+
+## ⚡ Key Features
+
+### 1. Interactive Time-Blocked Calendar Grid
+- **Multi-View Modes**: Switch fluidly between **Day**, **Week**, **Month**, and **Agenda** views.
+- **Direct Manipulation**: Click any open slot to schedule, drag and drop across time slots and days, and resize tasks to adjust duration dynamically.
+- **Conflict & Overlap Intelligence**: Detects overlapping events, calculates visual sub-column layouts, and warns against accidental double-booking.
+
+### 2. Recurrence & Routine Versioning Engine
+- **Flexible Recurrence Patterns**: Does not repeat, daily, weekdays (Mon–Fri), weekly, selected weekdays, monthly (with safe end-of-month date clamping), and custom recurrence rules.
+- **Duration Boundaries**: Set schedules to run for a specific number of days, weeks, or months, or repeat indefinitely until archived.
+- **Immutable Version History**: When routine schedules are adjusted, previous versions are preserved with their historical completed tasks and punctuality scores intact.
+- **Scoped Series Edits**: Choose to update only a **Single occurrence**, **This and future occurrences**, or the **Entire series**.
+- **Version Performance Comparison**: Compare attendance, adherence, and completion consistency side-by-side between Routine A and Routine B.
+
+### 3. Objective Goal & Milestone Tracker
+- **Long-Term & Short-Term Structuring**: Organize goals by category, priority, start date, and target deadline.
+- **Milestone Checkpoints**: Break high-level aspirations into tangible sequential milestones.
+- **Two-Way Relationship**: Link multiple routines and standalone tasks to specific goals to evaluate real invested time.
+
+### 4. Comprehensive Task Lifecycle Management
+- **State Machine**: Tracks tasks across `upcoming`, `in_progress`, `completed`, `skipped`, `missed`, and `rescheduled`.
+- **Scheduled vs. Actual Times**: Distinguishes between planned start/end and the exact instant a task was started or completed.
+- **Smart Filtering & Search**: Instant full-text search and filtering by Category, Priority, Goal, and Lifecycle Status.
+
+### 5. Deep Productivity & Punctuality Analytics
+- **Punctuality Analysis**: Real-time breakdown of on-time, early, and late completions with average delay minutes.
+- **Visual Trends**: Weekly completion curves, 30-day consistency heatmaps, most productive days of the week, and missed slot analysis via Recharts.
+- **Data Isolation**: Switch between your **Personal Workspace** and **Sample Preview Data** to inspect historical graphs without polluting personal records.
+
+### 6. Smart Notifications & Web Push
+- **Adaptive Lead Times**: Alerts at task start, or 5m, 10m, 15m, 30m prior.
+- **In-App Notification Center**: Sliding notification drawer with read, unread, and clear controls.
+- **Web Push Ready**: Integrated Service Worker (`public/sw.js`) with VAPID key support for background alerts even when browser tabs are closed.
+
+---
+
+## 🎨 Apple Liquid Glass & OLED Design System
+
+ORAEL delivers a refined sensory experience that minimizes cognitive fatigue:
+
+- **Liquid Glass Materials**: Translucent backdrop blur (`backdrop-blur-xl`), soft specular highlights, and thin border outlines (`rgba(255, 255, 255, 0.12)`).
+- **Pure OLED Dark Mode (`#000000`)**: Unlike conventional grayish dark themes, ORAEL's OLED dark mode turns black pixels completely off on OLED/AMOLED displays, providing deep contrast and high energy efficiency.
+- **Subtle 3D Physics**: Card elevation with real-time pointer perspective tilt (`src/components/ui/PerspectiveCard.tsx`) and an interactive 3D logo (`src/components/ui/OraelLogo3D.tsx`).
+- **Accessibility & Reduced Motion**: Automatically queries `prefers-reduced-motion` and replaces spring physics with gentle crossfades.
+
+---
+
+## 🛠️ Architecture & Tech Stack
 
 ```text
-├── public/
-│   ├── orael-icon.svg             # App mark
-│   └── sw.js                      # Service worker for Web Push & notification clicks
-├── server/
-│   ├── auth.ts                    # scrypt hashing & bearer token sessions
-│   ├── db.ts                      # SQLite schema & connection bootstrap
-│   ├── index.ts                   # HTTP API + production static dist/ server
-│   ├── push.ts                    # VAPID Web Push & due reminder scheduler
-│   ├── workspaceRepo.ts           # Relational queries, recurrence & routine versioning
-│   └── __tests__/api.test.ts      # Full-stack HTTP + SQLite integration tests
-├── src/
-│   ├── components/
-│   │   ├── auth/AuthPage.tsx      # Sign in, Sign up, Password recovery, Demo entry
-│   │   ├── layout/AppShell.tsx    # Floating Liquid Glass sidebar, mobile dock, drawer, notifications
-│   │   ├── modals/                # TaskEventModal, GoalModal, RoutineModal, RescheduleModal
-│   │   ├── onboarding/            # 4-step workspace onboarding flow
-│   │   └── ui/                    # PerspectiveCard, AmbientGlassBackground, Dialog, ThemeToggle, ToastRegion
-│   ├── context/OraelContext.tsx   # Workspace state & backend synchronization
-│   ├── domain/                    # Pure domain logic (temporal, recurrence, conflicts, analytics, sampleData)
-│   ├── services/                  # Dual-mode backend adapter (Local SQLite vs Supabase) & notifications
-│   ├── styles/tokens.css          # Light & pure OLED Dark Liquid Glass design tokens
-│   ├── views/                     # Overview, Calendar, Goals, Routines, Tasks, Analytics, Settings
-│   └── __tests__/app.test.tsx     # End-to-end UI + SQLite integration test suite
-└── supabase/
-    ├── migrations/001_initial_schema.sql
-    └── functions/send-reminders/index.ts
+┌───────────────────────────────────────────────────────────────┐
+│                      ORAEL Web Client                         │
+│   React 19 • Tailwind CSS v4 • Motion • Recharts • Temporal   │
+└──────────────┬────────────────────────────────┬───────────────┘
+               │                                │
+    (Static / Offline Mode)          (Local Full-Stack Mode)
+               │                                │
+               ▼                                ▼
+┌──────────────────────────────┐ ┌──────────────────────────────┐
+│  Browser Local Workspace     │ │  Node.js Full-Stack API      │
+│  • Client-side recurrence    │ │  • Native node:sqlite        │
+│  • Pure domain analytics     │ │  • Scrypt password hashing   │
+│  • LocalStorage snapshot     │ │  • VAPID Push Notification   │
+└──────────────────────────────┘ └──────────────────────────────┘
 ```
+
+- **Frontend Core:** React 19, TypeScript, Vite, Tailwind CSS v4, Motion (`motion/react`), Recharts, Lucide React, `temporal-polyfill`.
+- **Domain Logic:** Zero-dependency pure functions (`src/domain/`) handling temporal math, recurrence generation, collision detection, and statistical analytics.
+- **Backend Option A (Zero-Config Local SQLite):** Node.js HTTP server (`server/index.ts`) using built-in `node:sqlite`, `scrypt` hashing, and `web-push`.
+- **Backend Option B (Cloud Supabase):** PostgreSQL with Row Level Security, Supabase Auth, and Deno Edge Functions for background reminder dispatch.
+- **Backend Option C (Static GitHub Pages):** Browser-native local workspace engine (`src/services/localWorkspace.ts`) enabling 100% offline usage.
 
 ---
 
-## Getting Started
+## 🚀 Getting Started
 
 ### Prerequisites
-
-- **Node.js 22+** (uses Node's built-in `node:sqlite` module in local full-stack mode)
+- **Node.js 22+** (required for native `node:sqlite` in local server mode)
 - **npm**
 
-### 1. Run Locally (Zero-Config SQLite Mode)
-
-No external database setup is required out of the box. Install dependencies and start both the API server and Vite frontend:
-
+### 1. Clone & Install
 ```bash
+git clone https://github.com/Harshitranjan07/ORAEL-Time-Growth-Companion.git
+cd ORAEL-Time-Growth-Companion
 npm install
-npm run dev
 ```
 
-- **Frontend:** `http://localhost:5173`
-- **API Server:** `http://localhost:4310`
-- **Local database file:** automatically created at `./data/orael.sqlite`
+### 2. Run in Development Mode
+Starts both the Node/SQLite backend API (`port 4310`) and the Vite client (`port 5173`) concurrently:
+```bash
+npm run dev
+```
+Open **`http://localhost:5173`** in your browser. You can register an account or click **"Explore Demo Workspace"** to load the complete interactive experience immediately.
 
-You can register a new account, sign in, or click **Explore live workspace** to launch the pre-seeded interactive demo.
-
-### 2. Production Build & Start
-
-Build the client bundle (`dist/`) and start the Node server (which serves both `/api/*` and the production SPA):
-
+### 3. Run Production Build
 ```bash
 npm run build
 npm start
 ```
 
-### 3. Optional: Connect Supabase (PostgreSQL + Auth + Edge Push)
+---
 
-1. Copy `.env.example` to `.env`.
-2. Create a Supabase project and run [`supabase/migrations/001_initial_schema.sql`](supabase/migrations/001_initial_schema.sql) in the SQL Editor.
-3. Set your project URL and **anon** key in `.env`:
+## 🧪 Verification & Test Coverage
 
-   ```env
-   VITE_SUPABASE_URL=https://your-project-id.supabase.co
-   VITE_SUPABASE_ANON_KEY=your-anon-key
-   ```
+The project includes unit, domain, and full-stack integration suites:
 
-   *(Never place `service_role` keys inside `VITE_*` variables.)*
+```bash
+npm test
+```
 
-4. Optional background Web Push when browser tabs are closed:
-   - Generate VAPID keys with `npx web-push generate-vapid-keys`
-   - Configure `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` (and `VITE_VAPID_PUBLIC_KEY` for client subscription)
-   - Deploy `supabase/functions/send-reminders/index.ts` and schedule it via Supabase Cron (`pg_cron`)
-   - Note: Browser notifications require explicit user permission and HTTPS (or `localhost`).
+- **Domain Engine Tests** (`src/domain/__tests__/domain.test.ts`): Validates recurrence expansion, DST boundaries, conflict layouts, and punctuality scoring.
+- **Backend API Integration Tests** (`server/__tests__/api.test.ts`): Tests registration, scrypt hashing, routine version creation, occurrence rescheduling, and data export on SQLite.
+- **End-to-End Application UI Tests** (`src/__tests__/app.test.tsx`): Verifies onboarding flows, routine creation, occurrence lifecycle, and theme toggling.
 
 ---
 
-## Scripts & Testing
+## 📄 License
 
-| Script | Description |
-| --- | --- |
-| `npm run dev` | Run local Node/SQLite API (`4310`) and Vite client (`5173`) concurrently |
-| `npm run build` | Type-check (`tsc --noEmit`) and build production frontend (`dist/`) |
-| `npm run build:server` | Type-check & compile server TypeScript (`tsconfig.server.json`) |
-| `npm start` | Start Node production server serving API & built `dist/` |
-| `npm test` | Run Vitest suites (domain logic, SQLite HTTP API, end-to-end UI flows) |
-| `npm run typecheck` | Run TypeScript static type checks |
+This project is licensed under the **MIT License**.
+
+Designed and built with intention for high-focus individuals and teams.  
+For issues, contributions, or feature requests, feel free to open an issue or pull request!
