@@ -1,0 +1,594 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "./styles/tokens.css";
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.5;
+  }
+
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+    border-color: var(--border-subtle);
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font: inherit;
+    font-size: 0.8125rem;
+    color: var(--text-primary);
+    background-color: var(--bg-input);
+    backdrop-filter: blur(28px) saturate(210%) brightness(1.04);
+    -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.04);
+    border-color: var(--glass-border);
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+    transition: border-color 220ms var(--ease-liquid), box-shadow 260ms var(--ease-liquid), background-color 220ms ease;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.28), 0 0 0 3px var(--accent-soft);
+  }
+
+  @media (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: 1rem;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--sky);
+    outline-offset: 2px;
+  }
+}
+
+/* Pure OLED canvas with subtle refractive ambient glow */
+.orael-canvas-bg {
+  position: relative;
+  background-color: var(--bg-canvas);
+}
+
+@keyframes orael-orb-float-a {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(48px, 32px, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(-20px, 50px, 0) scale(0.96);
+  }
+}
+
+@keyframes orael-orb-float-b {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(-44px, -26px, 0) scale(1.07);
+  }
+  66% {
+    transform: translate3d(24px, -40px, 0) scale(1.03);
+  }
+}
+
+@keyframes orael-liquid-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.orael-orb-a,
+.orael-orb-b {
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .orael-orb-a {
+    animation: orael-orb-float-a 20s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  }
+  .orael-orb-b {
+    animation: orael-orb-float-b 24s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  }
+}
+
+/* Visually hidden utility (stays in accessibility tree) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Accessible post-interaction validation (:user-invalid) */
+.orael-input:is(:user-invalid, .user-invalid-fallback) {
+  border-color: var(--rose) !important;
+}
+
+.orael-input:is(:user-invalid, .user-invalid-fallback) + .orael-error-msg {
+  display: flex;
+}
+
+.orael-error-msg {
+  display: none;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--rose);
+  font-size: 0.78rem;
+  margin-top: 0.3rem;
+}
+
+.orael-field:has(.orael-input:user-valid) .orael-rules-list {
+  color: var(--sky);
+}
+
+/* Native Modal <dialog> top-layer Apple Liquid Glass + 3D spring entrance/exit */
+dialog.orael-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  background-color: var(--glass-surface-strong);
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.025) 45%,
+    rgba(56, 189, 248, 0.04) 100%
+  );
+  backdrop-filter: blur(52px) saturate(245%) brightness(1.1);
+  -webkit-backdrop-filter: blur(52px) saturate(245%) brightness(1.1);
+  color: var(--text-primary);
+  box-shadow: var(--glass-highlight), var(--shadow-md);
+  width: min(540px, calc(100vw - 24px));
+  max-height: min(90dvh, 840px);
+  overflow: hidden;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.42s;
+  transition-timing-function: var(--ease-spring);
+  transition-behavior: allow-discrete;
+}
+
+dialog.orael-dialog.orael-dialog-wide {
+  width: min(680px, calc(100vw - 24px));
+}
+
+dialog.orael-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.orael-dialog {
+    transform: perspective(1100px) rotateX(4deg) translateY(14px) scale(0.96);
+  }
+}
+
+:is(dialog.orael-dialog[open]):where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: perspective(1100px) rotateX(0deg) translateY(0) scale(1);
+
+    @starting-style {
+      transform: perspective(1100px) rotateX(4deg) translateY(14px) scale(0.96);
+    }
+  }
+}
+
+dialog.orael-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(5, 7, 11, 0);
+  backdrop-filter: blur(0px) saturate(100%);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 0.3s;
+  transition-timing-function: var(--ease-liquid);
+  transition-behavior: allow-discrete;
+}
+
+:is(dialog.orael-dialog[open]):where(:not([data-closing]))::backdrop {
+  background-color: rgba(5, 7, 11, 0.56);
+  backdrop-filter: blur(14px) saturate(145%);
+
+  @starting-style {
+    background-color: rgba(5, 7, 11, 0);
+    backdrop-filter: blur(0px) saturate(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.orael-dialog,
+  dialog.orael-dialog::backdrop {
+    transition-duration: 0.12s;
+  }
+}
+
+/* Native Popover Toasts — Liquid Glass */
+[popover].orael-toast {
+  inset: auto;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  background: var(--glass-surface-strong);
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(255, 255, 255, 0.02) 60%,
+    rgba(139, 92, 246, 0.04) 100%
+  );
+  backdrop-filter: blur(40px) saturate(235%) brightness(1.08);
+  -webkit-backdrop-filter: blur(40px) saturate(235%) brightness(1.08);
+  color: var(--text-primary);
+  box-shadow: var(--glass-highlight), var(--shadow-md);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.34s;
+  transition-timing-function: var(--ease-spring);
+  transition-behavior: allow-discrete;
+}
+
+[popover].orael-toast:is(:popover-open, .\:popover-open) {
+  display: block;
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0);
+
+    @starting-style {
+      transform: translateY(8px);
+    }
+  }
+}
+
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+/* Mobile Swipeable Navigation Drawer */
+dialog.orael-drawer {
+  --drawer-width: min(19rem, 82dvw, calc(100dvw - 24px));
+  --drawer-backdrop: 0;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+
+dialog.orael-drawer::backdrop {
+  background: #05070b;
+  opacity: calc(var(--drawer-backdrop) * 0.68);
+}
+
+.orael-drawer-scroller {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--drawer-width) 100%;
+  overflow-x: scroll;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .orael-drawer-scroller {
+    scroll-behavior: smooth;
+  }
+}
+
+.orael-drawer-scroller::after {
+  content: "";
+  scroll-snap-align: end;
+  scroll-initial-target: nearest;
+}
+
+.orael-drawer-sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  background: var(--glass-surface-strong);
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.02) 45%,
+    rgba(56, 189, 248, 0.04) 100%
+  );
+  backdrop-filter: blur(48px) saturate(240%) brightness(1.08);
+  -webkit-backdrop-filter: blur(48px) saturate(240%) brightness(1.08);
+  color: var(--text-primary);
+  border-right: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight);
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scrollbar-width: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  dialog.orael-drawer {
+    timeline-scope: --orael-drawer-fade;
+    animation: fade-orael-drawer-backdrop linear both;
+    animation-timeline: --orael-drawer-fade;
+  }
+
+  .orael-drawer-scroller {
+    scroll-timeline: --orael-drawer-fade x;
+  }
+
+  @property --drawer-backdrop {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+  }
+
+  @keyframes fade-orael-drawer-backdrop {
+    0% { --drawer-backdrop: 1; }
+    100% { --drawer-backdrop: 0; }
+  }
+}
+
+/* Theme toggle icon visibility driven by meta + prefers-color-scheme */
+.theme-icon-to-light {
+  display: none;
+}
+.theme-icon-to-dark {
+  display: inline-flex;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-to-light {
+    display: inline-flex;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-to-dark {
+    display: none;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-to-light {
+  display: inline-flex;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-to-dark {
+  display: none;
+}
+
+/* Apple Liquid Glass Menu Bar, Cards & Interactive Controls */
+.orael-menubar {
+  position: relative;
+  background-color: var(--glass-menubar);
+  background-image: linear-gradient(
+    148deg,
+    rgba(255, 255, 255, 0.17) 0%,
+    rgba(255, 255, 255, 0.025) 36%,
+    rgba(56, 189, 248, 0.05) 75%,
+    rgba(139, 92, 246, 0.05) 100%
+  );
+  backdrop-filter: blur(56px) saturate(260%) brightness(1.12);
+  -webkit-backdrop-filter: blur(56px) saturate(260%) brightness(1.12);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--shadow-sm);
+}
+
+.orael-glass {
+  background-color: var(--glass-surface);
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.025) 45%,
+    rgba(56, 189, 248, 0.04) 100%
+  );
+  backdrop-filter: blur(48px) saturate(250%) brightness(1.10);
+  -webkit-backdrop-filter: blur(48px) saturate(250%) brightness(1.10);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--shadow-xs);
+}
+
+.orael-glass-pill {
+  background-color: var(--glass-surface);
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.13) 0%,
+    rgba(255, 255, 255, 0.015) 60%,
+    rgba(56, 189, 248, 0.03) 100%
+  );
+  backdrop-filter: blur(36px) saturate(230%) brightness(1.08);
+  -webkit-backdrop-filter: blur(36px) saturate(230%) brightness(1.08);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight);
+}
+
+.orael-card {
+  position: relative;
+  background-color: var(--glass-surface);
+  background-image: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(255, 255, 255, 0.02) 38%,
+    rgba(139, 92, 246, 0.035) 75%,
+    rgba(56, 189, 248, 0.03) 100%
+  );
+  backdrop-filter: blur(48px) saturate(250%) brightness(1.10);
+  -webkit-backdrop-filter: blur(48px) saturate(250%) brightness(1.10);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--glass-highlight), var(--shadow-xs);
+  transition: box-shadow 280ms var(--ease-liquid), border-color 280ms ease;
+}
+
+.orael-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 12% auto 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.orael-surface-subtle {
+  background-color: var(--bg-subtle);
+  backdrop-filter: blur(28px) saturate(205%);
+  -webkit-backdrop-filter: blur(28px) saturate(205%);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-md);
+}
+
+.orael-btn-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--accent) 0%, #6366f1 50%, #0ea5e9 145%);
+  color: var(--accent-text);
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.52), 0 8px 22px rgba(124, 58, 237, 0.36);
+  transition: transform 340ms var(--ease-spring), filter 200ms ease, box-shadow 260ms var(--ease-liquid);
+}
+
+.orael-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .orael-btn-primary:hover:not(:disabled)::after {
+    animation: orael-liquid-shimmer 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+.orael-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.12);
+  transform: translateY(-1.5px);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.62), 0 12px 30px rgba(124, 58, 237, 0.48);
+}
+
+.orael-btn-primary:active:not(:disabled) {
+  transform: scale(0.955);
+}
+
+.orael-btn-secondary {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--glass-surface);
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, transparent 70%);
+  backdrop-filter: blur(32px) saturate(225%) brightness(1.06);
+  -webkit-backdrop-filter: blur(32px) saturate(225%) brightness(1.06);
+  color: var(--text-primary);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight);
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  transition: background-color 200ms ease, border-color 200ms ease, transform 340ms var(--ease-spring), box-shadow 240ms ease;
+}
+
+.orael-btn-secondary:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+  border-color: var(--border-strong);
+  transform: translateY(-1.5px);
+  box-shadow: var(--glass-highlight), var(--shadow-xs);
+}
+
+.orael-btn-secondary:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.orael-btn-ghost {
+  background-color: transparent;
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+  transition: background-color 220ms var(--ease-liquid), color 180ms ease, transform 300ms var(--ease-spring), box-shadow 220ms ease;
+}
+
+.orael-btn-ghost:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.orael-btn-ghost:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orael-btn-primary,
+  .orael-btn-secondary,
+  .orael-btn-ghost {
+    transition-property: background-color, border-color, color, filter, box-shadow;
+    transition-duration: 150ms;
+  }
+  .orael-btn-primary:hover:not(:disabled),
+  .orael-btn-primary:active:not(:disabled),
+  .orael-btn-secondary:hover:not(:disabled),
+  .orael-btn-secondary:active:not(:disabled),
+  .orael-btn-ghost:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Liquid shimmer for progress fills */
+.orael-liquid-bar {
+  position: relative;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .orael-liquid-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+    animation: orael-liquid-shimmer 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+}
