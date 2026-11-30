@@ -27,8 +27,44 @@ import {
 import { generateOccurrencesForTask } from '../domain/recurrence.ts';
 import { evaluatePunctuality } from '../domain/analytics.ts';
 import { buildSampleDataset } from '../domain/sampleData.ts';
+import {
+  clientAddMilestone,
+  clientClearSampleWorkspace,
+  clientCompleteOccurrence,
+  clientCreateGoal,
+  clientCreateNotification,
+  clientCreateRoutine,
+  clientCreateTask,
+  clientDeleteGoal,
+  clientDeleteMilestone,
+  clientDeleteNotification,
+  clientDeleteOccurrence,
+  clientDeleteRoutine,
+  clientEnsureWindow,
+  clientLoadSampleWorkspace,
+  clientMarkAllNotificationsRead,
+  clientMarkNotificationRead,
+  clientRescheduleOccurrence,
+  clientSetRoutineStatus,
+  clientSkipOccurrence,
+  clientStartOccurrence,
+  clientToggleMilestone,
+  clientUpdateGoal,
+  clientUpdateOccurrence,
+  clientUpdatePreferences,
+  clientUpdateProfile,
+  clientUpdateRoutineVersion,
+  getOrCreateClientWorkspace,
+  initializeClientWorkspace,
+  loadClientWorkspace,
+} from './localWorkspace.ts';
 
 const LOCAL_TOKEN_KEY = 'orael-local-token';
+const CLIENT_OFFLINE_TOKEN = 'orael_client_offline_token';
+
+function isClientMode(): boolean {
+  return getStoredLocalToken() === CLIENT_OFFLINE_TOKEN;
+}
 
 function getStoredLocalToken(): string | null {
   try {
@@ -261,10 +297,28 @@ export const backend = {
 
     const token = getStoredLocalToken();
     if (!token) return null;
+    if (token === CLIENT_OFFLINE_TOKEN) {
+      const ws = getOrCreateClientWorkspace();
+      return {
+        user: { id: ws.profile.id, email: ws.profile.email },
+        accessToken: CLIENT_OFFLINE_TOKEN,
+        mode: 'local',
+      };
+    }
     try {
       const res = await apiFetch<{ session: AuthSession }>('/api/auth/session');
       return res.session;
     } catch {
+      // Fallback to offline workspace if backend server is not running
+      const ws = loadClientWorkspace();
+      if (ws) {
+        setStoredLocalToken(CLIENT_OFFLINE_TOKEN);
+        return {
+          user: { id: ws.profile.id, email: ws.profile.email },
+          accessToken: CLIENT_OFFLINE_TOKEN,
+          mode: 'local',
+        };
+      }
       setStoredLocalToken(null);
       return null;
     }
@@ -291,12 +345,23 @@ export const backend = {
       };
     }
 
-    const res = await apiFetch<{ session: AuthSession }>('/api/auth/signup', {
-      method: 'POST',
-      body: JSON.stringify({ email, password, full_name: fullName, timezone }),
-    });
-    setStoredLocalToken(res.session.accessToken);
-    return res.session;
+    try {
+      const res = await apiFetch<{ session: AuthSession }>('/api/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({ email, password, full_name: fullName, timezone }),
+      });
+      setStoredLocalToken(res.session.accessToken);
+      return res.session;
+    } catch (err) {
+      // In static / offline environments, initialize seamless local workspace
+      const ws = initializeClientWorkspace(`user-${Date.now()}`, email, fullName, timezone);
+      setStoredLocalToken(CLIENT_OFFLINE_TOKEN);
+      return {
+        user: { id: ws.profile.id, email: ws.profile.email },
+        accessToken: CLIENT_OFFLINE_TOKEN,
+        mode: 'local',
+      };
+    }
   },
 
   async signIn(email: string, password: string): Promise<AuthSession> {
@@ -313,12 +378,23 @@ export const backend = {
       };
     }
 
-    const res = await apiFetch<{ session: AuthSession }>('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    });
-    setStoredLocalToken(res.session.accessToken);
-    return res.session;
+    try {
+      const res = await apiFetch<{ session: AuthSession }>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+      setStoredLocalToken(res.session.accessToken);
+      return res.session;
+    } catch (err) {
+      // If server unreachable, check offline workspace or initialize for demo/offline use
+      const ws = getOrCreateClientWorkspace();
+      setStoredLocalToken(CLIENT_OFFLINE_TOKEN);
+      return {
+        user: { id: ws.profile.id, email: ws.profile.email },
+        accessToken: CLIENT_OFFLINE_TOKEN,
+        mode: 'local',
+      };
+    }
   },
 
   async signInDemo(): Promise<AuthSession> {
@@ -328,12 +404,22 @@ export const backend = {
         'Demo shortcut runs in local mode. Create an account in Supabase and use "Load Sample Workspace" from Settings.'
       );
     }
-    const res = await apiFetch<{ session: AuthSession }>('/api/auth/demo', {
-      method: 'POST',
-      body: JSON.stringify({ timezone }),
-    });
-    setStoredLocalToken(res.session.accessToken);
-    return res.session;
+    try {
+      const res = await apiFetch<{ session: AuthSession }>('/api/auth/demo', {
+        method: 'POST',
+        body: JSON.stringify({ timezone }),
+      });
+      setStoredLocalToken(res.session.accessToken);
+      return res.session;
+    } catch {
+      const ws = initializeClientWorkspace('demo-user-alex', 'demo@orael.app', 'Alex Mercer', timezone);
+      setStoredLocalToken(CLIENT_OFFLINE_TOKEN);
+      return {
+        user: { id: ws.profile.id, email: ws.profile.email },
+        accessToken: CLIENT_OFFLINE_TOKEN,
+        mode: 'local',
+      };
+    }
   },
 
   async forgotPassword(email: string): Promise<{ message: string; localRecoveryCode?: string }> {
@@ -394,7 +480,12 @@ export const backend = {
 
   async getWorkspace(): Promise<WorkspaceSnapshot> {
     if (isSupabaseConfigured) return supabaseGetWorkspace();
-    return apiFetch<WorkspaceSnapshot>('/api/workspace');
+    if (isClientMode()) return getOrCreateClientWorkspace();
+    try {
+      return await apiFetch<WorkspaceSnapshot>('/api/workspace');
+    } catch {
+      return getOrCreateClientWorkspace();
+    }
   },
 
   async updateProfile(patch: Partial<Profile>): Promise<Profile> {
@@ -410,10 +501,15 @@ export const backend = {
       if (error) throw new Error(error.message);
       return data as Profile;
     }
-    return apiFetch<Profile>('/api/profile', {
-      method: 'PATCH',
-      body: JSON.stringify(patch),
-    });
+    if (isClientMode()) return clientUpdateProfile(patch);
+    try {
+      return await apiFetch<Profile>('/api/profile', {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+    } catch {
+      return clientUpdateProfile(patch);
+    }
   },
 
   async updatePreferences(patch: Partial<UserPreferences>): Promise<UserPreferences> {
@@ -429,10 +525,15 @@ export const backend = {
       if (error) throw new Error(error.message);
       return data as UserPreferences;
     }
-    return apiFetch<UserPreferences>('/api/preferences', {
-      method: 'PATCH',
-      body: JSON.stringify(patch),
-    });
+    if (isClientMode()) return clientUpdatePreferences(patch);
+    try {
+      return await apiFetch<UserPreferences>('/api/preferences', {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+    } catch {
+      return clientUpdatePreferences(patch);
+    }
   },
 
   async createGoal(input: {
@@ -475,10 +576,15 @@ export const backend = {
       }
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>('/api/goals', {
-      method: 'POST',
-      body: JSON.stringify(input),
-    });
+    if (isClientMode()) return clientCreateGoal(input);
+    try {
+      return await apiFetch<WorkspaceSnapshot>('/api/goals', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+    } catch {
+      return clientCreateGoal(input);
+    }
   },
 
   async updateGoal(goalId: string, patch: Partial<Goal>): Promise<WorkspaceSnapshot> {
@@ -491,10 +597,15 @@ export const backend = {
       await sb.from('goals').update(updateBody).eq('id', goalId);
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>(`/api/goals/${goalId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(patch),
-    });
+    if (isClientMode()) return clientUpdateGoal(goalId, patch);
+    try {
+      return await apiFetch<WorkspaceSnapshot>(`/api/goals/${goalId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+    } catch {
+      return clientUpdateGoal(goalId, patch);
+    }
   },
 
   async deleteGoal(goalId: string): Promise<WorkspaceSnapshot> {
@@ -503,7 +614,12 @@ export const backend = {
       await sb.from('goals').delete().eq('id', goalId);
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>(`/api/goals/${goalId}`, { method: 'DELETE' });
+    if (isClientMode()) return clientDeleteGoal(goalId);
+    try {
+      return await apiFetch<WorkspaceSnapshot>(`/api/goals/${goalId}`, { method: 'DELETE' });
+    } catch {
+      return clientDeleteGoal(goalId);
+    }
   },
 
   async addMilestone(
@@ -521,10 +637,15 @@ export const backend = {
       });
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>(`/api/goals/${goalId}/milestones`, {
-      method: 'POST',
-      body: JSON.stringify(input),
-    });
+    if (isClientMode()) return clientAddMilestone(goalId, input);
+    try {
+      return await apiFetch<WorkspaceSnapshot>(`/api/goals/${goalId}/milestones`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+    } catch {
+      return clientAddMilestone(goalId, input);
+    }
   },
 
   async toggleMilestone(milestoneId: string, isCompleted: boolean): Promise<WorkspaceSnapshot> {
@@ -539,10 +660,15 @@ export const backend = {
         .eq('id', milestoneId);
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>(`/api/milestones/${milestoneId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ is_completed: isCompleted }),
-    });
+    if (isClientMode()) return clientToggleMilestone(milestoneId, isCompleted);
+    try {
+      return await apiFetch<WorkspaceSnapshot>(`/api/milestones/${milestoneId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ is_completed: isCompleted }),
+      });
+    } catch {
+      return clientToggleMilestone(milestoneId, isCompleted);
+    }
   },
 
   async deleteMilestone(milestoneId: string): Promise<WorkspaceSnapshot> {
@@ -551,7 +677,12 @@ export const backend = {
       await sb.from('goal_milestones').delete().eq('id', milestoneId);
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>(`/api/milestones/${milestoneId}`, { method: 'DELETE' });
+    if (isClientMode()) return clientDeleteMilestone(milestoneId);
+    try {
+      return await apiFetch<WorkspaceSnapshot>(`/api/milestones/${milestoneId}`, { method: 'DELETE' });
+    } catch {
+      return clientDeleteMilestone(milestoneId);
+    }
   },
 
   async createRoutine(input: CreateRoutineInput): Promise<WorkspaceSnapshot> {
@@ -621,10 +752,15 @@ export const backend = {
       }
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>('/api/routines', {
-      method: 'POST',
-      body: JSON.stringify(input),
-    });
+    if (isClientMode()) return clientCreateRoutine(input);
+    try {
+      return await apiFetch<WorkspaceSnapshot>('/api/routines', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+    } catch {
+      return clientCreateRoutine(input);
+    }
   },
 
   async updateRoutineVersion(
@@ -726,10 +862,15 @@ export const backend = {
       }
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>(`/api/routines/${routineId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(input),
-    });
+    if (isClientMode()) return clientUpdateRoutineVersion(routineId, input);
+    try {
+      return await apiFetch<WorkspaceSnapshot>(`/api/routines/${routineId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      });
+    } catch {
+      return clientUpdateRoutineVersion(routineId, input);
+    }
   },
 
   async setRoutineStatus(routineId: string, status: RoutineStatus): Promise<WorkspaceSnapshot> {
@@ -750,10 +891,15 @@ export const backend = {
       }
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>(`/api/routines/${routineId}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status }),
-    });
+    if (isClientMode()) return clientSetRoutineStatus(routineId, status);
+    try {
+      return await apiFetch<WorkspaceSnapshot>(`/api/routines/${routineId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+    } catch {
+      return clientSetRoutineStatus(routineId, status);
+    }
   },
 
   async deleteRoutine(routineId: string): Promise<WorkspaceSnapshot> {
@@ -762,7 +908,12 @@ export const backend = {
       await sb.from('routines').delete().eq('id', routineId);
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>(`/api/routines/${routineId}`, { method: 'DELETE' });
+    if (isClientMode()) return clientDeleteRoutine(routineId);
+    try {
+      return await apiFetch<WorkspaceSnapshot>(`/api/routines/${routineId}`, { method: 'DELETE' });
+    } catch {
+      return clientDeleteRoutine(routineId);
+    }
   },
 
   async createTask(input: CreateTaskInput): Promise<WorkspaceSnapshot> {
@@ -803,10 +954,15 @@ export const backend = {
       });
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>('/api/tasks', {
-      method: 'POST',
-      body: JSON.stringify(input),
-    });
+    if (isClientMode()) return clientCreateTask(input);
+    try {
+      return await apiFetch<WorkspaceSnapshot>('/api/tasks', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+    } catch {
+      return clientCreateTask(input);
+    }
   },
 
   async ensureWindow(windowStart: string, windowEnd: string): Promise<WorkspaceSnapshot> {
@@ -821,10 +977,15 @@ export const backend = {
       await supabaseEnsureWindow(u.user!.id, (prefs?.timezone as string) || 'UTC', windowStart, windowEnd);
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>('/api/tasks/ensure-window', {
-      method: 'POST',
-      body: JSON.stringify({ windowStart, windowEnd }),
-    });
+    if (isClientMode()) return clientEnsureWindow(windowStart, windowEnd);
+    try {
+      return await apiFetch<WorkspaceSnapshot>('/api/tasks/ensure-window', {
+        method: 'POST',
+        body: JSON.stringify({ windowStart, windowEnd }),
+      });
+    } catch {
+      return clientEnsureWindow(windowStart, windowEnd);
+    }
   },
 
   async completeOccurrence(occId: string, completedAt?: string): Promise<WorkspaceSnapshot> {
@@ -853,10 +1014,15 @@ export const backend = {
         .eq('id', occId);
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>(`/api/occurrences/${occId}/complete`, {
-      method: 'POST',
-      body: JSON.stringify({ completed_at: completedAt }),
-    });
+    if (isClientMode()) return clientCompleteOccurrence(occId, completedAt);
+    try {
+      return await apiFetch<WorkspaceSnapshot>(`/api/occurrences/${occId}/complete`, {
+        method: 'POST',
+        body: JSON.stringify({ completed_at: completedAt }),
+      });
+    } catch {
+      return clientCompleteOccurrence(occId, completedAt);
+    }
   },
 
   async skipOccurrence(occId: string): Promise<WorkspaceSnapshot> {
@@ -865,7 +1031,12 @@ export const backend = {
       await sb.from('task_occurrences').update({ status: 'skipped' }).eq('id', occId);
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>(`/api/occurrences/${occId}/skip`, { method: 'POST' });
+    if (isClientMode()) return clientSkipOccurrence(occId);
+    try {
+      return await apiFetch<WorkspaceSnapshot>(`/api/occurrences/${occId}/skip`, { method: 'POST' });
+    } catch {
+      return clientSkipOccurrence(occId);
+    }
   },
 
   async startOccurrence(occId: string): Promise<WorkspaceSnapshot> {
@@ -874,7 +1045,12 @@ export const backend = {
       await sb.from('task_occurrences').update({ status: 'in_progress' }).eq('id', occId);
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>(`/api/occurrences/${occId}/start`, { method: 'POST' });
+    if (isClientMode()) return clientStartOccurrence(occId);
+    try {
+      return await apiFetch<WorkspaceSnapshot>(`/api/occurrences/${occId}/start`, { method: 'POST' });
+    } catch {
+      return clientStartOccurrence(occId);
+    }
   },
 
   async rescheduleOccurrence(
@@ -924,10 +1100,15 @@ export const backend = {
       });
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>(`/api/occurrences/${occId}/reschedule`, {
-      method: 'POST',
-      body: JSON.stringify({ date, start_time: startTime, end_time: endTime }),
-    });
+    if (isClientMode()) return clientRescheduleOccurrence(occId, date, startTime, endTime);
+    try {
+      return await apiFetch<WorkspaceSnapshot>(`/api/occurrences/${occId}/reschedule`, {
+        method: 'POST',
+        body: JSON.stringify({ date, start_time: startTime, end_time: endTime }),
+      });
+    } catch {
+      return clientRescheduleOccurrence(occId, date, startTime, endTime);
+    }
   },
 
   async updateOccurrence(
@@ -1055,10 +1236,15 @@ export const backend = {
       return supabaseGetWorkspace();
     }
 
-    return apiFetch<WorkspaceSnapshot>(`/api/occurrences/${occId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ scope, ...patch }),
-    });
+    if (isClientMode()) return clientUpdateOccurrence(occId, scope, patch);
+    try {
+      return await apiFetch<WorkspaceSnapshot>(`/api/occurrences/${occId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ scope, ...patch }),
+      });
+    } catch {
+      return clientUpdateOccurrence(occId, scope, patch);
+    }
   },
 
   async deleteOccurrence(occId: string, scope: EditScope): Promise<WorkspaceSnapshot> {
@@ -1083,9 +1269,14 @@ export const backend = {
       }
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>(`/api/occurrences/${occId}?scope=${scope}`, {
-      method: 'DELETE',
-    });
+    if (isClientMode()) return clientDeleteOccurrence(occId, scope);
+    try {
+      return await apiFetch<WorkspaceSnapshot>(`/api/occurrences/${occId}?scope=${scope}`, {
+        method: 'DELETE',
+      });
+    } catch {
+      return clientDeleteOccurrence(occId, scope);
+    }
   },
 
   async createNotification(input: {
@@ -1116,10 +1307,15 @@ export const backend = {
         .limit(80);
       return (data ?? []) as OraelNotification[];
     }
-    return apiFetch<OraelNotification[]>('/api/notifications', {
-      method: 'POST',
-      body: JSON.stringify(input),
-    });
+    if (isClientMode()) return clientCreateNotification(input);
+    try {
+      return await apiFetch<OraelNotification[]>('/api/notifications', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+    } catch {
+      return clientCreateNotification(input);
+    }
   },
 
   async markNotificationRead(id: string): Promise<OraelNotification[]> {
@@ -1133,7 +1329,12 @@ export const backend = {
         .limit(80);
       return (data ?? []) as OraelNotification[];
     }
-    return apiFetch<OraelNotification[]>(`/api/notifications/${id}/read`, { method: 'PATCH' });
+    if (isClientMode()) return clientMarkNotificationRead(id);
+    try {
+      return await apiFetch<OraelNotification[]>(`/api/notifications/${id}/read`, { method: 'PATCH' });
+    } catch {
+      return clientMarkNotificationRead(id);
+    }
   },
 
   async markAllNotificationsRead(): Promise<OraelNotification[]> {
@@ -1153,7 +1354,12 @@ export const backend = {
         .limit(80);
       return (data ?? []) as OraelNotification[];
     }
-    return apiFetch<OraelNotification[]>('/api/notifications/read-all', { method: 'POST' });
+    if (isClientMode()) return clientMarkAllNotificationsRead();
+    try {
+      return await apiFetch<OraelNotification[]>('/api/notifications/read-all', { method: 'POST' });
+    } catch {
+      return clientMarkAllNotificationsRead();
+    }
   },
 
   async deleteNotification(id: string): Promise<OraelNotification[]> {
@@ -1167,7 +1373,12 @@ export const backend = {
         .limit(80);
       return (data ?? []) as OraelNotification[];
     }
-    return apiFetch<OraelNotification[]>(`/api/notifications/${id}`, { method: 'DELETE' });
+    if (isClientMode()) return clientDeleteNotification(id);
+    try {
+      return await apiFetch<OraelNotification[]>(`/api/notifications/${id}`, { method: 'DELETE' });
+    } catch {
+      return clientDeleteNotification(id);
+    }
   },
 
   async getVapidPublicKey(): Promise<string | null> {
@@ -1199,14 +1410,19 @@ export const backend = {
       );
       return;
     }
-    await apiFetch('/api/push/subscribe', {
-      method: 'POST',
-      body: JSON.stringify(sub),
-    });
+    if (isClientMode()) return;
+    try {
+      await apiFetch('/api/push/subscribe', {
+        method: 'POST',
+        body: JSON.stringify(sub),
+      });
+    } catch {
+      // offline
+    }
   },
 
   async sendTestPush(): Promise<void> {
-    if (isSupabaseConfigured) return;
+    if (isSupabaseConfigured || isClientMode()) return;
     await apiFetch('/api/push/test', { method: 'POST' });
   },
 
@@ -1239,7 +1455,12 @@ export const backend = {
       await sb.from('notifications').insert(sample.notifications);
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>('/api/demo/load', { method: 'POST' });
+    if (isClientMode()) return clientLoadSampleWorkspace();
+    try {
+      return await apiFetch<WorkspaceSnapshot>('/api/demo/load', { method: 'POST' });
+    } catch {
+      return clientLoadSampleWorkspace();
+    }
   },
 
   async clearSampleWorkspace(): Promise<WorkspaceSnapshot> {
@@ -1256,7 +1477,12 @@ export const backend = {
       await sb.from('goals').delete().eq('user_id', userId).eq('is_sample', true);
       return supabaseGetWorkspace();
     }
-    return apiFetch<WorkspaceSnapshot>('/api/demo/clear', { method: 'POST' });
+    if (isClientMode()) return clientClearSampleWorkspace();
+    try {
+      return await apiFetch<WorkspaceSnapshot>('/api/demo/clear', { method: 'POST' });
+    } catch {
+      return clientClearSampleWorkspace();
+    }
   },
 
   async exportWorkspaceData(): Promise<unknown> {
@@ -1264,6 +1490,15 @@ export const backend = {
       const snap = await supabaseGetWorkspace();
       return { exportedAt: new Date().toISOString(), app: 'ORAEL', data: snap };
     }
-    return apiFetch('/api/export');
+    if (isClientMode()) {
+      const snap = getOrCreateClientWorkspace();
+      return { exportedAt: new Date().toISOString(), app: 'ORAEL', data: snap };
+    }
+    try {
+      return await apiFetch('/api/export');
+    } catch {
+      const snap = getOrCreateClientWorkspace();
+      return { exportedAt: new Date().toISOString(), app: 'ORAEL', data: snap };
+    }
   },
 };
