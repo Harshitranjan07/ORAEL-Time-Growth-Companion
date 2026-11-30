@@ -517,6 +517,56 @@ export function SettingsView() {
         </div>
       </section>
 
+      {/* About ORAEL Section */}
+      <section className="orael-glass rounded-xl p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-glass)] bg-[var(--bg-glass-subtle)] shadow-sm">
+            <Sparkles className="h-5 w-5 text-[var(--sky)]" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold tracking-tight text-[var(--fg-primary)]">About ORAEL</h3>
+            <p className="text-xs text-[var(--fg-muted)]">Make time feel intentional.</p>
+          </div>
+        </div>
+
+        <p className="text-xs leading-relaxed text-[var(--fg-secondary)]">
+          ORAEL is an intelligent personal time-management and goal-analysis workspace engineered for high-focus builders. 
+          Unlike standard checklists or static calendars, ORAEL introduces immutable routine versioning, punctuality delay metrics, 
+          and milestone-grounded goal trajectories wrapped in an Apple Liquid Glass and pure OLED dark interface.
+        </p>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-[var(--border-subtle)]">
+          <div className="rounded-lg bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] p-2.5">
+            <span className="block text-[10px] uppercase tracking-wider text-[var(--fg-muted)]">Version</span>
+            <span className="text-xs font-semibold text-[var(--fg-primary)]">v1.0.0 Stable</span>
+          </div>
+          <div className="rounded-lg bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] p-2.5">
+            <span className="block text-[10px] uppercase tracking-wider text-[var(--fg-muted)]">Engine</span>
+            <span className="text-xs font-semibold text-[var(--fg-primary)]">Temporal & SQLite</span>
+          </div>
+          <div className="rounded-lg bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] p-2.5">
+            <span className="block text-[10px] uppercase tracking-wider text-[var(--fg-muted)]">Theme</span>
+            <span className="text-xs font-semibold text-[var(--fg-primary)]">Liquid Glass OLED</span>
+          </div>
+          <div className="rounded-lg bg-[var(--bg-glass-subtle)] border border-[var(--border-glass)] p-2.5">
+            <span className="block text-[10px] uppercase tracking-wider text-[var(--fg-muted)]">License</span>
+            <span className="text-xs font-semibold text-[var(--fg-primary)]">MIT Open Source</span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-[11px] text-[var(--fg-muted)]">
+          <span>Crafted with intention by Harshit Ranjan</span>
+          <a
+            href="https://github.com/Harshitranjan07/ORAEL-Time-Growth-Companion"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-[var(--sky)] hover:underline"
+          >
+            GitHub Repository →
+          </a>
+        </div>
+      </section>
+
       <ConfirmDialog
         open={confirmClearSample}
         title="Clear all sample data?"

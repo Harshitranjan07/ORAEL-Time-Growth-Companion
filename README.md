@@ -17,9 +17,32 @@
 
   <br />
 
-  👉 **[Open Live Web Application](https://harshitranjan07.github.io/ORAEL-Time-Growth-Companion/)** • **[Explore Features](#-key-features)** • **[Why ORAEL?](#-why-orael--key-advantages)** • **[Architecture](#-architecture--design-system)** • **[Getting Started](#-getting-started)**
+  👉 **[Open Live Web Application](https://harshitranjan07.github.io/ORAEL-Time-Growth-Companion/)** • **[About ORAEL](#-about-orael)** • **[Explore Features](#-key-features)** • **[Why ORAEL?](#-why-orael--key-advantages)** • **[Architecture](#-architecture--design-system)** • **[Getting Started](#-getting-started)**
 
 </div>
+
+---
+
+## 📖 About ORAEL
+
+### *The Philosophy of Intentional Time*
+
+**ORAEL** was created out of a simple observation: modern productivity tools often cause more anxiety than clarity. When schedules are treated as endless checklists, tasks feel transactional and time slips away. 
+
+ORAEL is anchored in the Latin concept of *ora* (hour, boundary, time) and *el* (elevation). Our mission is to **make time feel intentional** — turning amorphous blocks of hours into structured, tranquil pathways that align daily actions with lifelong ambitions.
+
+### Core Principles
+
+1. **Intention Over Reaction**: Instead of frantically managing to-dos as they emerge, ORAEL prompts you to architect predictable, nourishing routines that safeguard focus before the day begins.
+2. **Historical Integrity**: Your personal growth journey is a timeline of experiments. When routines evolve, past milestones and punctuality records must remain permanently preserved as proof of effort and adaptation.
+3. **Objective Reality Over Flattery**: Rather than inflating progress with artificial streak counts and arbitrary percentages, ORAEL grounds goal accomplishment in verified milestone completion and actual time invested.
+4. **Sensory Serenity**: Software for focus should never yell with saturated red badges or flashy animations. ORAEL’s Apple-grade Liquid Glass materials and pure `#000000` OLED contrast create a sanctuary where attention naturally deepens.
+
+### Who is ORAEL For?
+
+- **Software Engineers & Builders**: Time-block deep coding sessions, track recurring learning routines (e.g. distributed systems, AI paper readings), and analyze commit-to-completion punctuality.
+- **Researchers & Creators**: Structure multi-month creative endeavors with concrete milestone markers without losing historical focus data.
+- **High-Focus Professionals & Students**: Replace fragmented calendar notifications with a unified, calm personal headquarters that runs identically on desktop, tablet, and mobile.
 
 ---
 
